@@ -1,5 +1,7 @@
 # Lead Management Application
 
+**Live Demo**: [https://alma-assignment-wine.vercel.app](https://alma-assignment-wine.vercel.app/)
+
 A full-stack lead intake and management application for a legal company. Prospects submit contact info and resumes publicly; authenticated attorneys review and manage leads internally.
 
 ## Tech Stack
