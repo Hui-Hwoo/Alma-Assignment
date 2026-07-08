@@ -26,8 +26,20 @@ backend/        # FastAPI app
 ## Supabase Setup
 
 1. Create a new Supabase project.
-2. Run the migration file `backend/supabase/migrations/001_initial_schema.sql` in your Supabase SQL Editor. This creates all tables, the auto-profile trigger, and the private storage bucket.
-3. Create a demo attorney user in Dashboard → Authentication → Users → Add User. The trigger auto-creates the profile row.
+2. Run `backend/supabase/migrations/001_initial_schema.sql` in your Supabase SQL Editor — creates tables, trigger, and storage bucket.
+3. Seed the demo staff account (skip in production):
+   ```bash
+   cd backend
+   source .venv/bin/activate
+   python supabase/seed_admin.py
+   ```
+
+### Demo Staff Credentials
+
+```
+Email:    admin@alma.com
+Password: admin123456
+```
 
 ## Backend Setup
 

@@ -8,9 +8,16 @@ logger = logging.getLogger(__name__)
 BUCKET = "resumes"
 
 
+CONTENT_TYPES = {
+    ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
+
+
 def upload_resume(lead_id: str, file_content: bytes, extension: str) -> str:
     path = f"{lead_id}/{uuid4()}{extension}"
-    supabase.storage.from_(BUCKET).upload(path, file_content)
+    content_type = CONTENT_TYPES.get(extension, "application/octet-stream")
+    supabase.storage.from_(BUCKET).upload(path, file_content, {"content-type": content_type})
     return path
 
 

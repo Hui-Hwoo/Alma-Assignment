@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
 
-from app.core.auth import get_current_attorney
+from app.core.auth import get_current_attorney, get_current_prospect
 from app.core.config import settings
 from app.schemas.lead import (
     LeadCreateResponse,
@@ -93,6 +93,82 @@ async def create_lead(
     background_tasks.add_task(email_service.send_attorney_notification, first_name.strip(), last_name.strip(), email.strip())
 
     return LeadCreateResponse(**lead)
+
+
+@router.get("/my", response_model=LeadListResponse)
+async def get_my_leads(prospect: dict = Depends(get_current_prospect)):
+    """Prospect-authenticated: get all leads matching the verified email."""
+    leads = lead_service.get_leads_by_email(prospect["email"])
+    return LeadListResponse(items=leads)
+
+
+@router.put("/{lead_id}", response_model=LeadCreateResponse)
+async def update_lead(
+    lead_id: str,
+    background_tasks: BackgroundTasks,
+    prospect: dict = Depends(get_current_prospect),
+    first_name: str = Form(...),
+    last_name: str = Form(...),
+    email: str = Form(...),
+    resume: UploadFile | None = File(None),
+):
+    """Prospect-authenticated: update a lead owned by the verified email."""
+    lead = lead_service.get_lead(lead_id)
+    if not lead:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lead not found")
+
+    if lead["email"] != prospect["email"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only update your own leads")
+
+    if not first_name.strip():
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="first_name must not be empty")
+    if not last_name.strip():
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="last_name must not be empty")
+    if not email.strip():
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="email must not be empty")
+    if "@" not in email:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="email must contain @")
+
+    update_data: dict = {
+        "first_name": first_name.strip(),
+        "last_name": last_name.strip(),
+        "email": email.strip(),
+    }
+
+    if resume and resume.size and resume.size > 0:
+        _, extension = os.path.splitext(resume.filename or "")
+        extension = extension.lower()
+        if extension not in settings.RESUME_ALLOWED_EXTENSIONS:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Resume extension must be one of {sorted(settings.RESUME_ALLOWED_EXTENSIONS)}",
+            )
+        if resume.content_type not in settings.RESUME_ALLOWED_CONTENT_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Resume content type must be one of {sorted(settings.RESUME_ALLOWED_CONTENT_TYPES)}",
+            )
+        content = await resume.read()
+        if len(content) > settings.RESUME_MAX_SIZE_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=f"Resume must be at most {settings.RESUME_MAX_SIZE_BYTES} bytes",
+            )
+
+        old_path = lead["resume_storage_path"]
+        new_path = storage.upload_resume(lead_id, content, extension)
+        update_data["resume_storage_path"] = new_path
+        update_data["resume_original_filename"] = resume.filename or ""
+        update_data["resume_content_type"] = resume.content_type or ""
+        update_data["resume_size_bytes"] = len(content)
+
+        background_tasks.add_task(storage.delete_resume, old_path)
+
+    updated = lead_service.update_lead(lead_id, update_data)
+    if not updated:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to update lead")
+
+    return LeadCreateResponse(**updated)
 
 
 @router.get("", response_model=LeadListResponse)

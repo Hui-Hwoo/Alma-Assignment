@@ -4,10 +4,9 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     SUPABASE_URL: str
     SUPABASE_SERVICE_ROLE_KEY: str
-    SUPABASE_JWT_SECRET: str
 
     RESEND_API_KEY: str
-    ATTORNEY_NOTIFICATION_EMAIL: str
+    ATTORNEY_NOTIFICATION_EMAIL: str = ""
 
     FRONTEND_URL: str
     CORS_ORIGINS: str = ""
@@ -21,12 +20,16 @@ class Settings(BaseSettings):
     RESUME_URL_EXPIRY_SECONDS: int = 120
 
     @property
+    def jwks_url(self) -> str:
+        return f"{self.SUPABASE_URL}/auth/v1/.well-known/jwks.json"
+
+    @property
     def cors_origins_list(self) -> list[str]:
         if not self.CORS_ORIGINS:
             return []
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",")]
 
-    model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
+    model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
 
 
 settings = Settings()

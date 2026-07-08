@@ -5,7 +5,8 @@ import './globals.css'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Lead Management',
+  title: 'Alma - Immigration Law Services',
+  description: 'Get expert guidance on your immigration journey. Our experienced attorneys are here to help.',
 }
 
 export default function RootLayout({

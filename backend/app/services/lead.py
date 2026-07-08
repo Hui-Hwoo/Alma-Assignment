@@ -13,7 +13,7 @@ def create_lead(
     resume_size_bytes: int,
 ) -> dict:
     result = (
-        supabase.table("leads")
+        supabase.table("alma_leads")
         .insert(
             {
                 "first_name": first_name,
@@ -32,7 +32,7 @@ def create_lead(
 
 def get_leads() -> list[dict]:
     result = (
-        supabase.table("leads")
+        supabase.table("alma_leads")
         .select("*")
         .order("created_at", desc=True)
         .execute()
@@ -42,8 +42,29 @@ def get_leads() -> list[dict]:
 
 def get_lead(lead_id: str) -> dict | None:
     result = (
-        supabase.table("leads")
+        supabase.table("alma_leads")
         .select("*")
+        .eq("id", lead_id)
+        .execute()
+    )
+    return result.data[0] if result.data else None
+
+
+def get_leads_by_email(email: str) -> list[dict]:
+    result = (
+        supabase.table("alma_leads")
+        .select("*")
+        .eq("email", email)
+        .order("created_at", desc=True)
+        .execute()
+    )
+    return result.data or []
+
+
+def update_lead(lead_id: str, data: dict) -> dict | None:
+    result = (
+        supabase.table("alma_leads")
+        .update(data)
         .eq("id", lead_id)
         .execute()
     )
@@ -52,7 +73,7 @@ def get_lead(lead_id: str) -> dict | None:
 
 def update_lead_status(lead_id: str, status: str, attorney_id: str) -> dict | None:
     result = (
-        supabase.table("leads")
+        supabase.table("alma_leads")
         .update(
             {
                 "status": status,
