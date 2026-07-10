@@ -87,6 +87,6 @@ def auth_headers():
 @pytest.fixture
 def mock_attorney_profile(mock_sb):
     profile_result = MagicMock()
-    profile_result.data = {"role": "ATTORNEY"}
-    mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = profile_result
+    profile_result.data = [{"role": "ATTORNEY"}]
+    mock_sb.table.return_value.select.return_value.eq.return_value.execute.return_value = profile_result
     return mock_sb
