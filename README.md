@@ -2,99 +2,72 @@
 
 **Live Demo**: [https://alma-assignment-wine.vercel.app](https://alma-assignment-wine.vercel.app/)
 
-A full-stack lead intake and management application for a legal company. Prospects submit contact info and resumes publicly; authenticated attorneys review and manage leads internally.
+A full-stack lead intake and management application for a legal company. Prospects submit contact info and resumes publicly; authenticated admins review and manage leads internally.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph Client
+        Browser["Browser"]
+    end
+
+    subgraph Vercel
+        Frontend["Frontend\n(Next.js)"]
+    end
+
+    subgraph Railway
+        Backend["Backend\n(FastAPI)"]
+    end
+
+    subgraph Supabase
+        Auth["Auth\n(JWT / OTP)"]
+        DB["PostgreSQL\n(leads, profiles,\nattorney emails)"]
+        Storage["Storage\n(resumes bucket)"]
+    end
+
+    subgraph Resend
+        Email["Email Service\n(prospect confirmation,\nattorney notification)"]
+    end
+
+    Browser -->|HTTPS| Frontend
+    Frontend -->|REST API| Backend
+    Frontend -->|Auth (login, OTP)| Auth
+    Backend -->|CRUD| DB
+    Backend -->|Upload / Signed URLs| Storage
+    Backend -->|JWT verification| Auth
+    Backend -->|Send emails| Email
+```
+
+**Data flow**:
+1. Prospects submit leads via the frontend, which calls the backend REST API.
+2. The backend stores lead data in Supabase PostgreSQL, uploads resumes to Supabase Storage, and sends confirmation/notification emails via Resend.
+3. Admins log in through Supabase Auth (email/password). Prospects verify identity via Supabase OTP.
+4. The backend verifies JWTs against Supabase JWKS for all authenticated endpoints.
 
 ## Tech Stack
 
-- **Frontend**: Next.js (App Router, TypeScript, Tailwind CSS)
+- **Frontend**: Next.js 16 (App Router, TypeScript, Tailwind CSS)
 - **Backend**: FastAPI (Python)
-- **Database/Auth/Storage**: Supabase
+- **Database / Auth / Storage**: Supabase (PostgreSQL, GoTrue JWT, S3-compatible storage)
 - **Email**: Resend
+- **Deployment**: Vercel (frontend), Railway (backend)
 
 ## Project Structure
 
 ```
-frontend/       # Next.js app
-backend/        # FastAPI app
+frontend/       # Next.js app — see frontend/README.md
+backend/        # FastAPI app — see backend/README.md
+docs/           # Design document, setup guide, coding agent usage
 ```
+
+For setup instructions, environment variables, API reference, and file structure details, see:
+- [**Frontend README**](frontend/README.md)
+- [**Backend README**](backend/README.md)
 
 ## Prerequisites
 
 - Python 3.11+
 - Node.js 18+
 - Supabase project (database, auth, storage)
-- Resend account
-
-## Supabase Setup
-
-1. Create a new Supabase project.
-2. Run `backend/supabase/migrations/001_initial_schema.sql` in your Supabase SQL Editor — creates tables, trigger, and storage bucket.
-3. Seed the demo staff account (skip in production):
-   ```bash
-   cd backend
-   source .venv/bin/activate
-   python supabase/seed_admin.py
-   ```
-
-### Demo Staff Credentials
-
-```
-Email:    admin@alma.com
-Password: admin123456
-```
-
-## Backend Setup
-
-```bash
-cd backend
-cp .env.example .env
-# Fill in your Supabase and Resend credentials in .env
-
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
-
-Backend runs at http://localhost:8000
-
-### Running Tests
-
-```bash
-cd backend
-source .venv/bin/activate
-python -m pytest tests/ -v
-```
-
-## Frontend Setup
-
-```bash
-cd frontend
-cp .env.example .env.local
-# Fill in your Supabase and API URL in .env.local
-
-npm install
-npm run dev
-```
-
-Frontend runs at http://localhost:3000
-
-## Pages
-
-| Path | Description |
-|------|-------------|
-| `/` | Landing page |
-| `/apply` | Public lead submission form |
-| `/login` | Attorney login |
-| `/admin/leads` | Protected lead management dashboard |
-
-## API Endpoints
-
-| Method | Path | Auth | Purpose |
-|--------|------|------|---------|
-| `POST` | `/api/leads` | Public | Submit a lead with resume |
-| `GET` | `/api/leads` | Attorney | List all leads |
-| `GET` | `/api/leads/{id}` | Attorney | Get lead details |
-| `GET` | `/api/leads/{id}/resume-url` | Attorney | Get temporary resume URL |
-| `PATCH` | `/api/leads/{id}/status` | Attorney | Mark lead as reached out |
-| `GET` | `/health` | Public | Health check |
+- Resend account with a verified sending domain

@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Frontend — Lead Management UI
 
-## Getting Started
+Next.js application providing the public lead submission flow and the authenticated admin dashboard.
 
-First, run the development server:
+## File Structure
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+frontend/src/
+├── app/
+│   ├── layout.tsx              # Root layout (Inter font, metadata)
+│   ├── page.tsx                # Landing page — services, how it works, CTAs
+│   ├── globals.css             # Tailwind CSS global styles
+│   ├── apply/
+│   │   ├── page.tsx            # Public lead submission form (name, email, resume upload)
+│   │   └── update/
+│   │       └── page.tsx        # OTP-based prospect flow — verify email, view/edit own leads
+│   ├── login/
+│   │   └── page.tsx            # Admin login (Supabase email/password auth)
+│   └── admin/
+│       ├── leads/
+│       │   └── page.tsx        # Lead management dashboard — list, view resumes, mark as contacted
+│       └── settings/
+│           └── page.tsx        # Attorney notification email CRUD (add/edit/remove)
+└── lib/
+    ├── api.ts                  # Backend API client — all fetch calls to FastAPI
+    └── supabase.ts             # Supabase browser client (auth via @supabase/ssr)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Pages
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Path | Access | Description |
+|------|--------|-------------|
+| `/` | Public | Landing page |
+| `/apply` | Public | Lead submission form with resume upload |
+| `/apply/update` | Prospect (OTP) | Verify email via OTP code, then view/edit submitted leads |
+| `/login` | Public | Admin login |
+| `/admin/leads` | Admin | Lead management dashboard |
+| `/admin/settings` | Admin | Manage attorney notification emails |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Setup
 
-## Learn More
+### Environment Variables
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+cp .env.example .env.local
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Description | Where to find it |
+|----------|-------------|-----------------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Supabase dashboard → Settings → API |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous/public key | Supabase dashboard → Settings → API |
+| `NEXT_PUBLIC_API_BASE_URL` | Backend API URL | `http://localhost:8000` for local dev |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Run Locally
 
-## Deploy on Vercel
+```bash
+npm install
+npm run dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The app runs at http://localhost:3000. Requires the backend to be running for API calls.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Build
+
+```bash
+npm run build
+npm start
+```
+
+### Deployment
+
+Deployed on Vercel with root directory set to `frontend`. Environment variables must be configured in the Vercel project settings.

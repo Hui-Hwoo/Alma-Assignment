@@ -27,6 +27,22 @@ repos:
         args: ["--config", "backend/pyproject.toml"]
         files: ^backend/
 
+  # Frontend — lint and type check
+  - repo: local
+    hooks:
+      - id: frontend-lint
+        name: frontend lint
+        entry: bash -c 'cd frontend && ./node_modules/.bin/eslint'
+        language: system
+        files: ^frontend/
+        pass_filenames: false
+      - id: frontend-typecheck
+        name: frontend type check
+        entry: bash -c 'cd frontend && ./node_modules/.bin/tsc --noEmit'
+        language: system
+        files: ^frontend/
+        pass_filenames: false
+
   # Backend — tests (runs on pre-push only)
   - repo: local
     hooks:
