@@ -20,12 +20,12 @@ jobs:
       - uses: astral-sh/ruff-action@v3
         with:
           src: backend
-          args: --config backend/pyproject.toml
+          config: backend/pyproject.toml
 
       - uses: astral-sh/ruff-action@v3
         with:
           src: backend
-          args: --config backend/pyproject.toml
+          config: backend/pyproject.toml
           command: format --check
 
   backend-test:

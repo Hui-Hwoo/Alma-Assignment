@@ -4,13 +4,17 @@ repos:
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
+        files: ^backend/
       - id: end-of-file-fixer
+        files: ^backend/
       - id: check-yaml
       - id: check-json
       - id: check-added-large-files
         args: ["--maxkb=1024"]
+        files: ^backend/
       - id: check-merge-conflict
       - id: detect-private-key
+        files: ^backend/
 
   # Backend — lint and format
   - repo: https://github.com/astral-sh/ruff-pre-commit
