@@ -29,6 +29,40 @@ class TestGetMyLeads:
         assert response.status_code == 403
 
 
+class TestGetMyResumeUrl:
+    @patch("app.api.leads.storage")
+    @patch("app.api.leads.lead_service")
+    def test_success(self, mock_lead_svc, mock_storage, client, prospect_headers):
+        mock_lead_svc.get_lead.return_value = SAMPLE_LEAD_ROW
+        mock_storage.generate_signed_url.return_value = "https://storage.example.com/signed-resume.pdf"
+
+        response = client.get(f"/api/leads/my/{SAMPLE_LEAD_ID}/resume-url", headers=prospect_headers)
+
+        assert response.status_code == 200
+        assert response.json()["url"] == "https://storage.example.com/signed-resume.pdf"
+
+    @patch("app.api.leads.lead_service")
+    def test_not_found(self, mock_lead_svc, client, prospect_headers):
+        mock_lead_svc.get_lead.return_value = None
+
+        response = client.get(f"/api/leads/my/{SAMPLE_LEAD_ID}/resume-url", headers=prospect_headers)
+
+        assert response.status_code == 404
+
+    @patch("app.api.leads.lead_service")
+    def test_wrong_owner(self, mock_lead_svc, client, prospect_headers):
+        other_lead = {**SAMPLE_LEAD_ROW, "email": "other@example.com"}
+        mock_lead_svc.get_lead.return_value = other_lead
+
+        response = client.get(f"/api/leads/my/{SAMPLE_LEAD_ID}/resume-url", headers=prospect_headers)
+
+        assert response.status_code == 403
+
+    def test_no_auth(self, client):
+        response = client.get(f"/api/leads/my/{SAMPLE_LEAD_ID}/resume-url")
+        assert response.status_code == 403
+
+
 class TestUpdateLead:
     @patch("app.api.leads.lead_service")
     def test_success(self, mock_lead_svc, client, prospect_headers):

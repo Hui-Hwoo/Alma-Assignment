@@ -2,10 +2,11 @@ import logging
 import os
 from uuid import uuid4
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile, status
 
 from app.core.auth import get_current_attorney, get_current_prospect
 from app.core.config import settings
+from app.core.rate_limit import limiter
 from app.schemas.lead import (
     LeadCreateResponse,
     LeadDetailResponse,
@@ -24,7 +25,9 @@ router = APIRouter(prefix="/leads", tags=["leads"])
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=LeadCreateResponse)
+@limiter.limit("5/minute")
 async def create_lead(
+    request: Request,
     background_tasks: BackgroundTasks,
     first_name: str = Form(...),
     last_name: str = Form(...),
@@ -123,6 +126,19 @@ async def get_my_leads(prospect: dict = Depends(get_current_prospect)):
     """Prospect-authenticated: get all leads matching the verified email."""
     leads = lead_service.get_leads_by_email(prospect["email"])
     return LeadListResponse(items=leads)
+
+
+@router.get("/my/{lead_id}/resume-url", response_model=ResumeUrlResponse)
+async def get_my_resume_url(lead_id: str, prospect: dict = Depends(get_current_prospect)):
+    """Prospect-authenticated: get a signed URL for a lead's resume, if owned by the prospect."""
+    lead = lead_service.get_lead(lead_id)
+    if not lead:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lead not found")
+    if lead["email"] != prospect["email"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only view your own resumes")
+
+    url = storage.generate_signed_url(lead["resume_storage_path"], settings.RESUME_URL_EXPIRY_SECONDS)
+    return ResumeUrlResponse(url=url, expires_in=settings.RESUME_URL_EXPIRY_SECONDS)
 
 
 @router.put("/{lead_id}", response_model=LeadCreateResponse)

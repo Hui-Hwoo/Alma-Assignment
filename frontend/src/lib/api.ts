@@ -6,6 +6,9 @@ export async function submitLead(formData: FormData) {
     body: formData,
   })
   if (!res.ok) {
+    if (res.status === 429) {
+      throw new Error('Too many submissions. Please try again later.')
+    }
     const error = await res.json().catch(() => ({ detail: 'Submission failed' }))
     throw new Error(error.detail || 'Submission failed')
   }
@@ -59,6 +62,14 @@ export async function fetchMyLeads(token: string) {
   if (!res.ok) throw new Error('Failed to fetch leads')
   const data = await res.json()
   return data.items ?? data
+}
+
+export async function getMyResumeUrl(leadId: string, token: string) {
+  const res = await fetch(`${API_BASE}/api/leads/my/${leadId}/resume-url`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) throw new Error('Failed to get resume URL')
+  return res.json()
 }
 
 export async function updateLead(leadId: string, formData: FormData, token: string) {

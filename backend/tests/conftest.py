@@ -16,6 +16,7 @@ os.environ.update(
         "ATTORNEY_NOTIFICATION_EMAIL": "attorney@test.com",
         "FRONTEND_URL": "http://localhost:3000",
         "CORS_ORIGINS": "http://localhost:3000",
+        "RATE_LIMIT_ENABLED": "false",
     }
 )
 

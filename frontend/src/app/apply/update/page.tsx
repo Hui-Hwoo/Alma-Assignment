@@ -3,7 +3,7 @@
 import { useState, FormEvent } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
-import { fetchMyLeads, updateLead } from '@/lib/api'
+import { fetchMyLeads, updateLead, getMyResumeUrl } from '@/lib/api'
 
 interface LeadData {
   id: string
@@ -28,8 +28,8 @@ export default function UpdateLeadPage() {
 
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
-  const [editEmail, setEditEmail] = useState('')
   const [updating, setUpdating] = useState(false)
+  const [resumeLoading, setResumeLoading] = useState(false)
 
   async function handleSendOtp(e: FormEvent) {
     e.preventDefault()
@@ -102,8 +102,20 @@ export default function UpdateLeadPage() {
     setSelectedLead(lead)
     setFirstName(lead.first_name)
     setLastName(lead.last_name)
-    setEditEmail(lead.email)
     setStep('edit')
+  }
+
+  async function handleViewResume() {
+    if (!selectedLead) return
+    setResumeLoading(true)
+    try {
+      const data = await getMyResumeUrl(selectedLead.id, token)
+      window.open(data.url, '_blank')
+    } catch {
+      setError('Failed to load resume. Please try again.')
+    } finally {
+      setResumeLoading(false)
+    }
   }
 
   async function handleUpdate(e: FormEvent<HTMLFormElement>) {
@@ -113,15 +125,11 @@ export default function UpdateLeadPage() {
       setError('Please fill in all required fields.')
       return
     }
-    if (!editEmail.includes('@')) {
-      setError('Please enter a valid email address.')
-      return
-    }
 
     const formData = new FormData()
     formData.append('first_name', firstName.trim())
     formData.append('last_name', lastName.trim())
-    formData.append('email', editEmail.trim())
+    formData.append('email', selectedLead.email)
 
     const fileInput = e.currentTarget.querySelector<HTMLInputElement>('input[name="resume"]')
     if (fileInput?.files?.[0]) {
@@ -336,19 +344,30 @@ export default function UpdateLeadPage() {
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">Email Address</label>
                       <input
                         type="email"
-                        value={editEmail}
-                        onChange={(e) => setEditEmail(e.target.value)}
-                        required
-                        className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        value={selectedLead.email}
+                        readOnly
+                        className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm bg-gray-50 text-gray-500 cursor-not-allowed"
                       />
+                      <p className="text-xs text-gray-400 mt-1">Email cannot be changed.</p>
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">Resume / CV</label>
                       {selectedLead.resume_original_filename && (
-                        <p className="text-xs text-gray-500 mb-1.5">
-                          Current file: <span className="font-medium">{selectedLead.resume_original_filename}</span>
-                        </p>
+                        <div className="flex items-center gap-3 mb-2 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                          <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                          </svg>
+                          <span className="text-sm text-gray-700 font-medium truncate">{selectedLead.resume_original_filename}</span>
+                          <button
+                            type="button"
+                            onClick={handleViewResume}
+                            disabled={resumeLoading}
+                            className="ml-auto text-sm text-blue-600 hover:text-blue-800 font-medium whitespace-nowrap disabled:opacity-50"
+                          >
+                            {resumeLoading ? 'Loading...' : 'View Resume'}
+                          </button>
+                        </div>
                       )}
                       <input
                         name="resume"
