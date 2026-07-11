@@ -65,6 +65,27 @@ async def create_lead(
             detail=f"Resume must be at most {settings.RESUME_MAX_SIZE_BYTES} bytes",
         )
 
+    # Check if a lead with this email already exists
+    existing = lead_service.get_leads_by_email(email.strip())
+    if existing:
+        existing_lead = existing[0]
+        old_resume_path = existing_lead["resume_storage_path"]
+
+        resume_path = storage.upload_resume(existing_lead["id"], content, extension)
+        updated = lead_service.update_lead(
+            existing_lead["id"],
+            {
+                "first_name": first_name.strip(),
+                "last_name": last_name.strip(),
+                "resume_storage_path": resume_path,
+                "resume_original_filename": resume.filename or "",
+                "resume_content_type": resume.content_type or "",
+                "resume_size_bytes": len(content),
+            },
+        )
+        background_tasks.add_task(storage.delete_resume, old_resume_path)
+        return LeadCreateResponse(**updated)
+
     # Upload resume to storage
     lead_id = str(uuid4())
     resume_path = storage.upload_resume(lead_id, content, extension)
