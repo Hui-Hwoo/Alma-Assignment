@@ -6,44 +6,45 @@ A full-stack lead intake and management application for a legal company. Prospec
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph Client
-        Browser["Browser"]
-    end
-
-    subgraph Vercel
-        Frontend["Frontend\n(Next.js)"]
-    end
-
-    subgraph Railway
-        Backend["Backend\n(FastAPI)"]
-    end
-
-    subgraph Supabase
-        Auth["Auth\n(JWT / OTP)"]
-        DB["PostgreSQL\n(leads, profiles,\nattorney emails)"]
-        Storage["Storage\n(resumes bucket)"]
-    end
-
-    subgraph Resend
-        Email["Email Service\n(prospect confirmation,\nattorney notification)"]
-    end
-
-    Browser -->|HTTPS| Frontend
-    Frontend -->|REST API| Backend
-    Frontend -->|Auth (login, OTP)| Auth
-    Backend -->|CRUD| DB
-    Backend -->|Upload / Signed URLs| Storage
-    Backend -->|JWT verification| Auth
-    Backend -->|Send emails| Email
+```
+                              ┌──────────────────────────────────────────┐
+                              │               Browser                    │
+                              └────────────┬────────────┬────────────────┘
+                                           │            │
+                                      HTTPS│            │ Auth
+                                           │            │ (login, OTP)
+                              ┌────────────▼──┐    ┌────▼─────────────┐
+                              │   Frontend    │    │   Supabase Auth  │
+                              │   (Next.js)   │    │   (JWT / OTP)    │
+                              │   [Vercel]    │    └────▲─────────────┘
+                              └────────┬──────┘         │
+                                       │                │ JWT verification
+                                  REST │                │
+                                   API │    ┌───────────┴──────────────┐
+                                       │    │                          │
+                              ┌────────▼────┴──┐                      │
+                              │    Backend     │                      │
+                              │   (FastAPI)    │                      │
+                              │   [Railway]    │                      │
+                              └──┬─────┬────┬──┘                      │
+                                 │     │    │                          │
+                      ┌──────────┘     │    └──────────┐              │
+                      │                │               │              │
+                 CRUD │      Upload /  │         Send  │              │
+                      │    Signed URLs │        emails │              │
+               ┌──────▼──────┐  ┌──────▼──────┐  ┌────▼────────┐     │
+               │  PostgreSQL │  │   Storage   │  │   Resend    │     │
+               │  (leads,    │  │  (resumes   │  │  (confirm + │     │
+               │  profiles,  │  │   bucket)   │  │  notify)    │     │
+               │  attorneys) │  │             │  │             │     │
+               └─────────────┘  └─────────────┘  └─────────────┘     │
+               └──── Supabase ──────────────────┘                     │
 ```
 
-**Data flow**:
 1. Prospects submit leads via the frontend, which calls the backend REST API.
-2. The backend stores lead data in Supabase PostgreSQL, uploads resumes to Supabase Storage, and sends confirmation/notification emails via Resend.
-3. Admins log in through Supabase Auth (email/password). Prospects verify identity via Supabase OTP.
-4. The backend verifies JWTs against Supabase JWKS for all authenticated endpoints.
+2. The backend stores lead data in PostgreSQL, uploads resumes to Supabase Storage, and sends emails via Resend.
+3. Admins log in via Supabase Auth (email/password). Prospects verify identity via Supabase OTP.
+4. The backend verifies all JWTs against Supabase JWKS.
 
 ## Tech Stack
 
