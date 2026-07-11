@@ -2,10 +2,11 @@ import logging
 import os
 from uuid import uuid4
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile, status
 
 from app.core.auth import get_current_attorney, get_current_prospect
 from app.core.config import settings
+from app.core.rate_limit import limiter
 from app.schemas.lead import (
     LeadCreateResponse,
     LeadDetailResponse,
@@ -24,7 +25,9 @@ router = APIRouter(prefix="/leads", tags=["leads"])
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=LeadCreateResponse)
+@limiter.limit("5/minute")
 async def create_lead(
+    request: Request,
     background_tasks: BackgroundTasks,
     first_name: str = Form(...),
     last_name: str = Form(...),
@@ -65,6 +68,27 @@ async def create_lead(
             detail=f"Resume must be at most {settings.RESUME_MAX_SIZE_BYTES} bytes",
         )
 
+    # Check if a lead with this email already exists
+    existing = lead_service.get_leads_by_email(email.strip())
+    if existing:
+        existing_lead = existing[0]
+        old_resume_path = existing_lead["resume_storage_path"]
+
+        resume_path = storage.upload_resume(existing_lead["id"], content, extension)
+        updated = lead_service.update_lead(
+            existing_lead["id"],
+            {
+                "first_name": first_name.strip(),
+                "last_name": last_name.strip(),
+                "resume_storage_path": resume_path,
+                "resume_original_filename": resume.filename or "",
+                "resume_content_type": resume.content_type or "",
+                "resume_size_bytes": len(content),
+            },
+        )
+        background_tasks.add_task(storage.delete_resume, old_resume_path)
+        return LeadCreateResponse(**updated)
+
     # Upload resume to storage
     lead_id = str(uuid4())
     resume_path = storage.upload_resume(lead_id, content, extension)
@@ -102,6 +126,19 @@ async def get_my_leads(prospect: dict = Depends(get_current_prospect)):
     """Prospect-authenticated: get all leads matching the verified email."""
     leads = lead_service.get_leads_by_email(prospect["email"])
     return LeadListResponse(items=leads)
+
+
+@router.get("/my/{lead_id}/resume-url", response_model=ResumeUrlResponse)
+async def get_my_resume_url(lead_id: str, prospect: dict = Depends(get_current_prospect)):
+    """Prospect-authenticated: get a signed URL for a lead's resume, if owned by the prospect."""
+    lead = lead_service.get_lead(lead_id)
+    if not lead:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lead not found")
+    if lead["email"] != prospect["email"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only view your own resumes")
+
+    url = storage.generate_signed_url(lead["resume_storage_path"], settings.RESUME_URL_EXPIRY_SECONDS)
+    return ResumeUrlResponse(url=url, expires_in=settings.RESUME_URL_EXPIRY_SECONDS)
 
 
 @router.put("/{lead_id}", response_model=LeadCreateResponse)

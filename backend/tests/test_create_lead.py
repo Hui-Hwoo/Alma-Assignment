@@ -17,6 +17,7 @@ class TestCreateLead:
     @patch("app.api.leads.storage")
     @patch("app.api.leads.lead_service")
     def test_success(self, mock_lead_svc, mock_storage, mock_email, client):
+        mock_lead_svc.get_leads_by_email.return_value = []
         mock_storage.upload_resume.return_value = "path/to/resume.pdf"
         mock_lead_svc.create_lead.return_value = SAMPLE_LEAD_ROW
 
@@ -37,6 +38,27 @@ class TestCreateLead:
 
         mock_storage.upload_resume.assert_called_once()
         mock_lead_svc.create_lead.assert_called_once()
+
+    @patch("app.api.leads.email_service")
+    @patch("app.api.leads.storage")
+    @patch("app.api.leads.lead_service")
+    def test_duplicate_email_updates_existing(self, mock_lead_svc, mock_storage, mock_email, client):
+        mock_lead_svc.get_leads_by_email.return_value = [SAMPLE_LEAD_ROW]
+        mock_storage.upload_resume.return_value = "new/path/resume.pdf"
+        updated_row = {**SAMPLE_LEAD_ROW, "first_name": "Janet"}
+        mock_lead_svc.update_lead.return_value = updated_row
+
+        response = client.post(
+            "/api/leads",
+            data={**_form_data(), "first_name": "Janet"},
+            files=[_make_resume()],
+        )
+
+        assert response.status_code == 201
+        assert response.json()["first_name"] == "Janet"
+        mock_lead_svc.create_lead.assert_not_called()
+        mock_lead_svc.update_lead.assert_called_once()
+        mock_storage.delete_resume.assert_called_once_with(SAMPLE_LEAD_ROW["resume_storage_path"])
 
     @patch("app.api.leads.email_service")
     @patch("app.api.leads.storage")
@@ -108,6 +130,7 @@ class TestCreateLead:
     @patch("app.api.leads.storage")
     @patch("app.api.leads.lead_service")
     def test_db_failure_cleans_up_storage(self, mock_lead_svc, mock_storage, mock_email, client):
+        mock_lead_svc.get_leads_by_email.return_value = []
         mock_storage.upload_resume.return_value = "path/to/resume.pdf"
         mock_lead_svc.create_lead.side_effect = Exception("DB error")
 
@@ -124,6 +147,7 @@ class TestCreateLead:
     @patch("app.api.leads.storage")
     @patch("app.api.leads.lead_service")
     def test_docx_upload(self, mock_lead_svc, mock_storage, mock_email, client):
+        mock_lead_svc.get_leads_by_email.return_value = []
         mock_storage.upload_resume.return_value = "path/to/resume.docx"
         mock_lead_svc.create_lead.return_value = SAMPLE_LEAD_ROW
 

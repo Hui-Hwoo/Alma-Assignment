@@ -18,6 +18,7 @@ class Settings(BaseSettings):
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     }
     RESUME_URL_EXPIRY_SECONDS: int = 120
+    RATE_LIMIT_ENABLED: bool = True
 
     @property
     def jwks_url(self) -> str:
