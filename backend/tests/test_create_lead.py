@@ -1,5 +1,5 @@
 from io import BytesIO
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from tests.conftest import SAMPLE_LEAD_ROW
 
@@ -130,9 +130,11 @@ class TestCreateLead:
         response = client.post(
             "/api/leads",
             data=_form_data(),
-            files=[_make_resume(
-                filename="resume.docx",
-                content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            )],
+            files=[
+                _make_resume(
+                    filename="resume.docx",
+                    content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+            ],
         )
         assert response.status_code == 201

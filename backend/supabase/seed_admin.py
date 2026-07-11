@@ -10,6 +10,7 @@ Reads SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from .env in the backend direct
 
 import os
 import sys
+
 import httpx
 from dotenv import load_dotenv
 
@@ -45,7 +46,7 @@ resp = httpx.post(
 if resp.status_code == 200:
     user = resp.json()
     user_id = user["id"]
-    print(f"Auth user created.")
+    print("Auth user created.")
     print(f"  ID:       {user_id}")
     print(f"  Email:    {ADMIN_EMAIL}")
     print(f"  Password: {ADMIN_PASSWORD}")
@@ -75,9 +76,9 @@ resp = httpx.post(
 )
 
 if resp.status_code == 201:
-    print(f"Attorney profile created.")
+    print("Attorney profile created.")
 elif resp.status_code == 409 or (resp.status_code == 400 and "duplicate" in resp.text.lower()):
-    print(f"Attorney profile already exists — skipping.")
+    print("Attorney profile already exists — skipping.")
 else:
     print(f"Warning: Could not create attorney profile: {resp.status_code}")
     print(resp.text)

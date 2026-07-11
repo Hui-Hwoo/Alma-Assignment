@@ -16,6 +16,7 @@ class TestAuthDependency:
 
     def test_wrong_key(self, client):
         import jwt
+
         wrong_key = ec.generate_private_key(ec.SECP256R1())
         token = jwt.encode(
             {"sub": ATTORNEY_ID, "aud": "authenticated"},
@@ -39,8 +40,8 @@ class TestAuthDependency:
     def test_non_attorney_role(self, mock_lead_svc, client, mock_sb):
         token = _encode_token({"sub": ATTORNEY_ID, "aud": "authenticated"})
         profile_result = MagicMock()
-        profile_result.data = {"role": "USER"}
-        mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = profile_result
+        profile_result.data = [{"role": "USER"}]
+        mock_sb.table.return_value.select.return_value.eq.return_value.execute.return_value = profile_result
 
         response = client.get("/api/leads", headers={"Authorization": f"Bearer {token}"})
         assert response.status_code == 403
@@ -49,8 +50,8 @@ class TestAuthDependency:
     def test_no_profile_found(self, mock_lead_svc, client, mock_sb):
         token = _encode_token({"sub": ATTORNEY_ID, "aud": "authenticated"})
         profile_result = MagicMock()
-        profile_result.data = None
-        mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = profile_result
+        profile_result.data = []
+        mock_sb.table.return_value.select.return_value.eq.return_value.execute.return_value = profile_result
 
         response = client.get("/api/leads", headers={"Authorization": f"Bearer {token}"})
         assert response.status_code == 403

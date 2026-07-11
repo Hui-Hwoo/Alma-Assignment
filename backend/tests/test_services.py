@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from app.services.email import send_attorney_notification, send_prospect_confirmation
 
@@ -46,9 +46,7 @@ class TestStorageService:
     def test_generate_signed_url(self, mock_sb):
         from app.services.storage import generate_signed_url
 
-        mock_sb.storage.from_.return_value.create_signed_url.return_value = {
-            "signedURL": "https://signed.example.com"
-        }
+        mock_sb.storage.from_.return_value.create_signed_url.return_value = {"signedURL": "https://signed.example.com"}
 
         url = generate_signed_url("path/to/file.pdf", 120)
 
