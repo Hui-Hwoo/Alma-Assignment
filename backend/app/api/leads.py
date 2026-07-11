@@ -80,17 +80,19 @@ async def create_lead(
             resume_content_type=resume.content_type or "",
             resume_size_bytes=len(content),
         )
-    except Exception:
+    except Exception as exc:
         logger.error("Failed to create lead in database, cleaning up resume", exc_info=True)
         storage.delete_resume(resume_path)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to create lead",
-        )
+        ) from exc
 
     # Send emails in the background
     background_tasks.add_task(email_service.send_prospect_confirmation, email.strip(), first_name.strip())
-    background_tasks.add_task(email_service.send_attorney_notification, first_name.strip(), last_name.strip(), email.strip())
+    background_tasks.add_task(
+        email_service.send_attorney_notification, first_name.strip(), last_name.strip(), email.strip()
+    )
 
     return LeadCreateResponse(**lead)
 

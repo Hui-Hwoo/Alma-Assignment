@@ -7,16 +7,17 @@ from uuid import uuid4
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.hazmat.primitives import serialization
 
-os.environ.update({
-    "SUPABASE_URL": "https://test.supabase.co",
-    "SUPABASE_SERVICE_ROLE_KEY": "test-service-role-key",
-    "RESEND_API_KEY": "re_test_key",
-    "ATTORNEY_NOTIFICATION_EMAIL": "attorney@test.com",
-    "FRONTEND_URL": "http://localhost:3000",
-    "CORS_ORIGINS": "http://localhost:3000",
-})
+os.environ.update(
+    {
+        "SUPABASE_URL": "https://test.supabase.co",
+        "SUPABASE_SERVICE_ROLE_KEY": "test-service-role-key",
+        "RESEND_API_KEY": "re_test_key",
+        "ATTORNEY_NOTIFICATION_EMAIL": "attorney@test.com",
+        "FRONTEND_URL": "http://localhost:3000",
+        "CORS_ORIGINS": "http://localhost:3000",
+    }
+)
 
 # Generate a test ES256 key pair
 _private_key = ec.generate_private_key(ec.SECP256R1())
@@ -44,6 +45,7 @@ with patch("jwt.PyJWKClient", return_value=mock_jwks_client):
 from fastapi.testclient import TestClient  # noqa: E402
 
 ATTORNEY_ID = str(uuid4())
+PROSPECT_EMAIL = "jane@example.com"
 SAMPLE_LEAD_ID = str(uuid4())
 
 SAMPLE_LEAD_ROW = {
@@ -81,6 +83,12 @@ def mock_sb():
 @pytest.fixture
 def auth_headers():
     token = _encode_token({"sub": ATTORNEY_ID, "aud": "authenticated"})
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def prospect_headers():
+    token = _encode_token({"sub": str(uuid4()), "email": PROSPECT_EMAIL, "aud": "authenticated"})
     return {"Authorization": f"Bearer {token}"}
 
 

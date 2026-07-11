@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from tests.conftest import ATTORNEY_ID, SAMPLE_LEAD_ID, SAMPLE_LEAD_ROW
 

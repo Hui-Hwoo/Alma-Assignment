@@ -1,7 +1,7 @@
 import jwt
-from jwt import PyJWKClient
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jwt import PyJWKClient
 
 from app.core.config import settings
 from app.core.supabase_client import supabase
@@ -24,11 +24,11 @@ async def get_current_attorney(
             algorithms=["ES256", "RS256"],
             audience="authenticated",
         )
-    except jwt.PyJWTError:
+    except jwt.PyJWTError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
-        )
+        ) from exc
 
     user_id: str | None = payload.get("sub")
     if not user_id:
@@ -37,12 +37,7 @@ async def get_current_attorney(
             detail="Token missing subject claim",
         )
 
-    result = (
-        supabase.table("alma_profiles")
-        .select("role")
-        .eq("id", user_id)
-        .execute()
-    )
+    result = supabase.table("alma_profiles").select("role").eq("id", user_id).execute()
 
     if not result.data or result.data[0].get("role") != "ATTORNEY":
         raise HTTPException(
@@ -67,11 +62,11 @@ async def get_current_prospect(
             algorithms=["ES256", "RS256"],
             audience="authenticated",
         )
-    except jwt.PyJWTError:
+    except jwt.PyJWTError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
-        )
+        ) from exc
 
     user_email: str | None = payload.get("email")
     user_id: str | None = payload.get("sub")
